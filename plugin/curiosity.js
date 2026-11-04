@@ -85,6 +85,7 @@ function startUser(user, config) {
                 const result = await runCuriosityCheck({
                     user, config: effective, scheme,
                     loadCard: support.loadCharCard,
+                    loadChat: support.loadRecentChat,
                     loadWorld: (u, b) => store.read(u, b),
                     callAI: support.callAI,
                     search: (_url, query) => searchConfiguredSource({ source: effective.searchSource || 'searxng', websearch: { ...websearch, searxng_url: effective.searxngUrl, searxng_preferences: effective.searxngPreferences }, settings, query, invoke: (source, body, saved) => support.invokeSearch(user, source, body, saved) }),

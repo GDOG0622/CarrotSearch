@@ -2,7 +2,7 @@
 const { randomUUID } = require('crypto');
 const { buildDecisionPrompt, buildNoveltyPrompt, parseNovelty, buildSummaryPrompt, parseDecision, parseSummary } = require('./curiosity-core');
 
-async function runCuriosityCheck({ user, config, scheme, loadCard, loadWorld, callAI, search, save, now = () => new Date(), random = Math.random, makeId = randomUUID }) {
+async function runCuriosityCheck({ user, config, scheme, loadCard, loadWorld, loadChat, callAI, search, save, now = () => new Date(), random = Math.random, makeId = randomUUID }) {
     if (!scheme?.charName || !scheme?.worldBook) throw new Error('请先为角色选择搜索世界书');
     const card = await loadCard(user, scheme.charName);
     const world = await loadWorld(user, scheme.worldBook);
@@ -19,7 +19,14 @@ async function runCuriosityCheck({ user, config, scheme, loadCard, loadWorld, ca
         .slice(0, 50);
     const date = now();
     const timestamp = date.toLocaleString('sv-SE', { hour12: false });
-    const decisionPrompt = buildDecisionPrompt({ card, customPrompt: config.customPrompt, recent, recentQueries, now: timestamp, ordinary: random() < 0.5 });
+    let chat;
+    if (config.includeChat === true) {
+        const count = Number(config.chatMessageCount);
+        if (!Number.isInteger(count) || count < 1 || count > 1000) throw new Error('聊天楼数须为 1 至 1000 的整数');
+        if (typeof loadChat !== 'function') throw new Error('读取聊天记录功能不可用，请更新后端');
+        chat = await loadChat(user, scheme.charName, count);
+    }
+    const decisionPrompt = buildDecisionPrompt({ card, customPrompt: config.customPrompt, recent, recentQueries, chat, now: timestamp, ordinary: random() < 0.5 });
     const decision = parseDecision(await callAI(user, config.apiProfileId, config.apiModel, decisionPrompt, [], { jsonMode: true, signal: AbortSignal.timeout(120000) }));
     if (!decision.search) return { searched: false };
     if (recentQueries.length) {

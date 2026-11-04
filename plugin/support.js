@@ -120,6 +120,27 @@ function loadCharCard(user, charName) {
     throw new Error(`未找到 char 卡：${charName}`);
 }
 
+// The newest character-specific chat is selected independently for every check.
+function loadRecentChat(user, charName, limit) {
+    if (typeof charName !== 'string' || !charName || charName === '.' || charName === '..' || /[\\/\0]/.test(charName)) throw new Error('角色名称无效');
+    const chatsRoot = path.join(getUserDir(user), 'chats');
+    const directory = path.join(chatsRoot, charName);
+    let stat;
+    try { stat = fs.lstatSync(directory); } catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+    if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('角色聊天目录无效');
+    const files = fs.readdirSync(directory, { withFileTypes:true }).filter(entry => entry.isFile() && entry.name.endsWith('.jsonl'))
+        .map(entry => ({ name:entry.name, mtime:fs.statSync(path.join(directory,entry.name)).mtimeMs }))
+        .sort((a,b) => b.mtime - a.mtime || a.name.localeCompare(b.name));
+    if (!files.length) return [];
+    const file = path.join(directory, files[0].name);
+    if (!fs.lstatSync(file).isFile()) throw new Error('聊天记录文件无效');
+    const lines = fs.readFileSync(file,'utf8').split(/\r?\n/).filter(line => line.trim());
+    const messages = lines.slice(1).map((line, index) => {
+        try { return JSON.parse(line); } catch { throw new Error(`聊天记录第 ${index + 2} 行无法解析`); }
+    }).filter(message => !message.is_system && typeof message.mes === 'string' && message.mes.trim());
+    return messages.slice(-limit).map(message => ({ name:String(message.name || (message.is_user ? '用户' : charName)), text:message.mes }));
+}
+
 function loadSettings(user) {
     const file = path.join(getUserDir(user), 'settings.json');
     return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -273,4 +294,4 @@ async function callAI(user, profileId, model, systemPrompt, messages, { jsonMode
 }
 
 
-module.exports = { invokeSearch, getDataDir, listUsers, listChars, loadCharCard, loadSettings, listProfiles, listModels, resolveApiConnection, callAI };
+module.exports = { invokeSearch, loadRecentChat, getDataDir, listUsers, listChars, loadCharCard, loadSettings, listProfiles, listModels, resolveApiConnection, callAI };

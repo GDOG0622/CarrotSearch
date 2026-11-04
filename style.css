@@ -176,3 +176,6 @@
 .carrotsearch-history-title { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .carrotsearch-history-row time { flex: 0 0 auto; opacity: .7; }
 .carrotsearch-history-empty { opacity: .7; padding: 1em 0 .3em; }
+
+.carrotsearch-chat-options { display: flex; align-items: center; flex-wrap: wrap; gap: .5em; }
+.carrotsearch-chat-options #cip-curiosity-chat-count { width: 5em; min-width: 0; margin: 0; }

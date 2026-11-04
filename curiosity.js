@@ -172,6 +172,8 @@ export function initCuriosity() {
     function render() {
         history.render();
         container.innerHTML = `<label class="checkbox_label"><input id="cip-curiosity-enabled" type="checkbox" ${config.enabled ? 'checked' : ''}>启用自主搜索</label>
+            <div class="carrotsearch-chat-options"><label class="checkbox_label"><input id="cip-curiosity-include-chat" type="checkbox" ${config.includeChat === true ? 'checked' : ''}>参考最近聊天</label><label for="cip-curiosity-chat-count">发送</label><input id="cip-curiosity-chat-count" class="text_pole" type="number" min="1" max="1000" step="1" value="${escape(config.chatMessageCount ?? 10)}" ${config.includeChat === true ? '' : 'disabled'}><span>楼</span></div>
+            <small>勾选后，发送每个角色最近更新的单人聊天存档中的指定楼数。</small>
             <small>自主搜索需要独立的 CarrotSearch 服务端插件。<a href="https://github.com/GDOG0622/CarrotSearch#角色自主搜索" target="_blank" rel="noopener noreferrer">查看安装说明</a></small>
             <small>使用当前酒馆用户、当前 AI 连接与模型，以及上方选择的搜索来源和配置。AI 连接目前支持自定义 OpenAI 兼容接口。</small>
             <div class="websearch-curiosity-field"><small>自定义提示词</small><textarea id="cip-curiosity-prompt" class="text_pole" rows="5" ${promptReady ? '' : 'disabled'}></textarea></div>
@@ -182,6 +184,9 @@ export function initCuriosity() {
         const list = container.querySelector('#cip-curiosity-schemes');
         for (const scheme of config.schemes) list.append(renderScheme(scheme));
         container.querySelector('#cip-curiosity-enabled').onchange = e => { config.enabled = e.target.checked; if (config.enabled) delete config.migratedFromCarrot; persist(); };
+        const chatCount = container.querySelector('#cip-curiosity-chat-count');
+        container.querySelector('#cip-curiosity-include-chat').onchange = e => { config.includeChat = e.target.checked; chatCount.disabled = !config.includeChat; if (!Number.isInteger(config.chatMessageCount) || config.chatMessageCount < 1 || config.chatMessageCount > 1000) config.chatMessageCount = 10; chatCount.value = config.chatMessageCount; persist(); };
+        chatCount.onchange = e => { const value = Number(e.target.value); config.chatMessageCount = Number.isInteger(value) ? Math.min(1000, Math.max(1, value)) : 10; e.target.value = config.chatMessageCount; persist(); };
         container.querySelector('#cip-curiosity-prompt').oninput = e => { config.customPrompt = e.target.value; persist(); };
         container.querySelector('#cip-curiosity-add').onclick = () => {
             const scheme = { id: makeId(), enabled: false, charName: '', worldBook: '', intervalMinutes: 60, mode: 'ai', probability: 50 };

@@ -37,6 +37,10 @@ test('autonomous search panel configures an independent role and bound worldbook
         await page.goto(`http://127.0.0.1:${server.address().port}`);
         await page.waitForSelector('#cip-curiosity-add');
         assert.equal(await page.locator('#cip-curiosity-user, #cip-curiosity-profile, #cip-curiosity-url').count(), 0);
+        assert.equal(await page.locator('#cip-curiosity-chat-count').isDisabled(), true);
+        await page.locator('#cip-curiosity-include-chat').check();
+        await page.locator('#cip-curiosity-chat-count').fill('12');
+        await page.locator('#cip-curiosity-chat-count').dispatchEvent('change');
         await page.click('#cip-curiosity-add');
         await page.selectOption('.cur-char','角色');
         await page.selectOption('.cur-world','角色搜索');
@@ -52,6 +56,8 @@ test('autonomous search panel configures an independent role and bound worldbook
         assert.equal(start.body.schemes[0].mode,'ai');
         assert.equal(start.body.searxngUrl,'http://127.0.0.1:8889');
         assert.equal(start.body.stUser,'u');
+        assert.equal(start.body.includeChat,true);
+        assert.equal(start.body.chatMessageCount,12);
         assert.equal(start.body.searxngPreferences,'pref');
         await page.evaluate(() => { const editor=document.createElement('div');editor.id='world_popup';editor.innerHTML='<select id="world_editor_select"><option value="">请选择</option><option value="0" selected>角色搜索</option></select>';document.body.append(editor);editor.querySelector('select').dispatchEvent(new Event('change',{bubbles:true})); });
         await page.waitForTimeout(600);

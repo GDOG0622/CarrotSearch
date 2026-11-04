@@ -89,3 +89,24 @@ test('exact repeat and invalid topic checks cannot perform searches', async () =
     await assert.rejects(runCuriosityCheck(invalid.args),/去重判断/);
     assert.equal(didSearch,false);
 });
+
+test('chat is read only when enabled and only injected into the decision prompt', async () => {
+    const enabled = fixture(['{"search":true,"query":"星星"}', '{"title":"星星","summary":"了解星星","keywords":["星星"]}']);
+    enabled.args.config.includeChat = true; enabled.args.config.chatMessageCount = 2;
+    const reads=[]; enabled.args.loadChat = async (...args) => { reads.push(args); return [{name:'我',text:'我们来聊星空'},{name:'阿甲',text:'我想看星星'}]; };
+    await runCuriosityCheck(enabled.args);
+    assert.deepEqual(reads,[['u','阿甲',2]]);
+    assert.match(enabled.calls[0][3], /我们来聊星空/);
+    assert.doesNotMatch(enabled.calls[1][3], /我们来聊星空/);
+    const disabled = fixture(['{"search":false}']);
+    disabled.args.loadChat = () => { throw Error('must not read chat'); };
+    await runCuriosityCheck(disabled.args);
+    assert.doesNotMatch(disabled.calls[0][3], /最近聊天记录/);
+});
+
+test('enabled chat with invalid floor count fails before sending any prompt', async () => {
+    const f = fixture([]); f.args.config.includeChat = true; f.args.config.chatMessageCount = 0;
+    f.args.loadChat = () => { throw Error('should not read'); };
+    await assert.rejects(runCuriosityCheck(f.args),/聊天楼数/);
+    assert.equal(f.calls.length,0);
+});

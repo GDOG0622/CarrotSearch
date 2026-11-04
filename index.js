@@ -130,6 +130,8 @@ const defaultSettings = {
     include_images: false,
     curiosity: {
         enabled: false,
+        includeChat: false,
+        chatMessageCount: 10,
         stUser: '',
         apiProfileId: '',
         apiModel: '',
