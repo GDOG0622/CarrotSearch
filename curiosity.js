@@ -132,7 +132,7 @@ export function initCuriosity() {
                 updateStatus('正在检查，由 AI 决定是否搜索…');
                 try {
                     const result = await request(`${API}/curiosity/run-now`, { stUser: config.stUser, id: scheme.id });
-                    updateStatus(result.searched ? '已完成搜索并保存到世界书' : '角色这次决定不搜索');
+                    updateStatus(result.searched ? '已完成搜索并保存到世界书' : result.reason === 'repeated_topic' ? '本次话题与近期搜索重复，已跳过' : '角色这次决定不搜索');
                     await syncWorldCaches();
                     await history.refresh();
                 } catch (error) { updateStatus(`检查失败：${error.message}`); }
@@ -192,7 +192,7 @@ export function initCuriosity() {
                 const data = await request(`${API}/curiosity/status?user=${encodeURIComponent(config.stUser)}`);
                 const messages = (data.results || []).filter(item => item.time).map(item => {
                     const charName = config.schemes.find(scheme => scheme.id === item.id)?.charName || '角色';
-                    return `${charName}：${item.ok ? (item.searched ? '已完成一次搜索' : '上次决定不搜索') : `上次失败：${item.error}`}（${new Date(item.time).toLocaleString()}）`;
+                    return `${charName}：${item.ok ? (item.searched ? '已完成一次搜索' : item.reason === 'repeated_topic' ? '上次话题重复，已跳过' : '上次决定不搜索') : `上次失败：${item.error}`}（${new Date(item.time).toLocaleString()}）`;
                 });
                 updateStatus(`运行 ${data.running} 个方案${messages.length ? `；${messages.join('；')}` : '；尚无检查记录'}`);
             } catch (error) { updateStatus(`读取状态失败：${error.message}`); }

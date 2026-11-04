@@ -47,3 +47,45 @@ test('empty results or invalid model output never save fabricated records', asyn
     await assert.rejects(runCuriosityCheck(bad.args), /关键词/);
     assert.equal(bad.writes.length, 0);
 });
+
+function historyEntries(queries) {
+    return Object.fromEntries(queries.map((query, index) => [index, {
+        disable: true,
+        content: `搜索时间：2026-10-27 14:${String(index).padStart(2,'0')}:00\n搜索词：${query}\n\n搜索结果`,
+        carrotSearch: { source:'carrot-autonomous-search', type:'detail', timestamp:`2026-10-27 14:${String(index).padStart(2,'0')}:00` },
+    }]));
+}
+
+test('treats disabled detail entries as history and skips semantically repeated festival topic', async () => {
+    const f = fixture(['{"search":true,"query":"万圣节装扮"}', '{"repeated":true}']);
+    f.args.loadWorld = () => ({entries:historyEntries(['万圣节食谱'])});
+    let searched = false;
+    f.args.search = async () => { searched = true; return []; };
+    const result = await runCuriosityCheck(f.args);
+    assert.deepEqual(result, {searched:false,reason:'repeated_topic'});
+    assert.equal(searched,false);
+    assert.match(f.calls[0][3], /万圣节食谱/);
+    assert.match(f.calls[1][3], /万圣节装扮[\s\S]*万圣节食谱/);
+    assert.equal(f.writes.length,0);
+});
+
+test('a distinct topic proceeds through search and summary after topic check', async () => {
+    const f = fixture(['{"search":true,"query":"小猫纸箱"}', '{"repeated":false}', '{"title":"纸箱","summary":"了解了猫喜欢纸箱","keywords":["猫","纸箱"]}']);
+    f.args.loadWorld = () => ({entries:historyEntries(['万圣节食谱'])});
+    assert.equal((await runCuriosityCheck(f.args)).searched,true);
+    assert.equal(f.calls.length,3);
+    assert.equal(f.writes.length,1);
+});
+
+test('exact repeat and invalid topic checks cannot perform searches', async () => {
+    const exact = fixture(['{"search":true,"query":" 万圣节食谱！ "}']);
+    exact.args.loadWorld = () => ({entries:historyEntries(['万圣节食谱'])});
+    assert.equal((await runCuriosityCheck(exact.args)).reason,'repeated_topic');
+    assert.equal(exact.calls.length,1);
+    assert.equal(exact.writes.length,0);
+    const invalid = fixture(['{"search":true,"query":"装扮"}', '{"repeated":"false"}']);
+    invalid.args.loadWorld = () => ({entries:historyEntries(['万圣节食谱'])});
+    let didSearch = false; invalid.args.search = () => { didSearch = true; };
+    await assert.rejects(runCuriosityCheck(invalid.args),/去重判断/);
+    assert.equal(didSearch,false);
+});

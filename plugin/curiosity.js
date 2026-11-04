@@ -94,8 +94,8 @@ function startUser(user, config) {
                         return store.append(u, b, record);
                     },
                 });
-                lastResults.set(`${user}:${scheme.id}`, { time: new Date().toISOString(), ok: true, searched: result.searched });
-                return { ok: true, searched: result.searched };
+                lastResults.set(`${user}:${scheme.id}`, { time: new Date().toISOString(), ok: true, searched: result.searched, reason: result.reason });
+                return { ok: true, searched: result.searched, reason: result.reason };
             } catch (error) {
                 lastResults.set(`${user}:${scheme.id}`, { time: new Date().toISOString(), ok: false, error: String(error.message || error).slice(0, 200) });
                 console.warn(`[carrotsearch-plugin] 自主搜索「${scheme.charName}」失败：${error.message}`);
