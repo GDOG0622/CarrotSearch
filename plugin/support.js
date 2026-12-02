@@ -265,7 +265,9 @@ async function callAI(user, profileId, model, systemPrompt, messages, { jsonMode
 
     const body = {
         model: finalModel,
-        messages: [{ role: 'system', content: systemPrompt }, ...messages],
+        messages: messages.some(message => message.role === 'user')
+            ? [{ role: 'system', content: systemPrompt }, ...messages]
+            : [{ role: 'user', content: systemPrompt }, ...messages],
         temperature: 0.9,
     };
     if (jsonMode) {

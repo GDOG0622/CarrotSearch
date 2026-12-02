@@ -15,6 +15,7 @@ test('AI uses the latest saved custom connection, model and active key', async (
     await callAI('u','obsolete','obsolete','prompt',[]);
     assert.equal(requests[0].url,'https://first.example/v1/chat/completions');
     assert.equal(JSON.parse(requests[0].opts.body).model,'first');
+    assert.equal(JSON.parse(requests[0].opts.body).messages[0].role,'user');
     assert.equal(requests[0].opts.headers.Authorization,'Bearer active');
     settings.oai_settings.custom_url='https://second.example/v1'; settings.oai_settings.custom_model='second';
     await callAI('u','obsolete','obsolete','prompt',[]);
