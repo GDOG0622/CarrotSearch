@@ -155,7 +155,7 @@
 }
 
 .carrotsearch-history { margin: 1em 0; padding: 1em; border: 1px solid var(--SmartThemeBorderColor, #8886); border-radius: 14px; background: var(--SmartThemeBlurTintColor, #8881); min-width: 0; }
-.carrotsearch-history-header { display: flex; align-items: center; justify-content: space-between; gap: 1em; font-size: 1.15em; }
+.carrotsearch-history-header { display: flex; justify-content: flex-end; }
 .carrotsearch-history-picker { position: relative; flex: 0 0 auto; }
 .carrotsearch-history-picker summary { width: 36px; height: 36px; border-radius: 50%; cursor: pointer; list-style: none; display: grid; place-items: center; overflow: hidden; background: var(--SmartThemeQuoteColor, #8886); }
 .carrotsearch-history-picker summary::-webkit-details-marker { display: none; }

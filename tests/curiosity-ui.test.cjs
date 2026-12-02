@@ -34,6 +34,14 @@ test('autonomous search panel configures an independent role and bound worldbook
     try {
         browser = await chromium.launch({ headless:true, executablePath:process.env.CARROT_PLAYWRIGHT_BROWSER || undefined });
         const page=await browser.newPage({viewport:{width:393,height:900}});
+        await page.addInitScript(() => {
+            window.intervalDelays = [];
+            const schedule = window.setInterval;
+            window.setInterval = (callback, delay, ...args) => {
+                window.intervalDelays.push(delay);
+                return schedule(callback, delay, ...args);
+            };
+        });
         await page.goto(`http://127.0.0.1:${server.address().port}`);
         await page.waitForSelector('#cip-curiosity-add');
         assert.equal(await page.locator('#cip-curiosity-user, #cip-curiosity-profile, #cip-curiosity-url').count(), 0);
@@ -61,7 +69,8 @@ test('autonomous search panel configures an independent role and bound worldbook
         assert.equal(start.body.searxngPreferences,'pref');
         await page.evaluate(() => { const editor=document.createElement('div');editor.id='world_popup';editor.innerHTML='<select id="world_editor_select"><option value="">请选择</option><option value="0" selected>角色搜索</option></select>';document.body.append(editor);editor.querySelector('select').dispatchEvent(new Event('change',{bubbles:true})); });
         await page.waitForTimeout(600);
-        assert.ok(posts.some(item=>item.url.endsWith('/curiosity/editor') && item.body.book==='角色搜索'));
+        assert.deepEqual(await page.evaluate(() => window.intervalDelays), []);
+        assert.equal(posts.some(item => /\/curiosity\/(editor|revisions)$/.test(item.url)), false);
         for(const width of [320,393,1280]) { await page.setViewportSize({width,height:900}); assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`overflow ${width}`); }
     } finally { if(browser) await browser.close(); await new Promise(resolve=>server.close(resolve)); }
 });

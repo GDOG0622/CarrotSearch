@@ -25,27 +25,11 @@ export function initCuriosity() {
     let cacheSyncRunning = false;
     const editing = new Set();
     const makeId = () => globalThis.crypto?.randomUUID?.() || `search-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const clientId = makeId();
-    let heartbeatTimer;
 
     function selectedWorldBook() {
         const select = document.getElementById('world_editor_select');
         // ST stores the book's index in the option value; the visible option text is its name.
         return select?.value ? String(select.selectedOptions[0]?.textContent || '').trim() : '';
-    }
-
-    async function updateEditorPresence() {
-        if (!config.stUser) return;
-        const editor = document.getElementById('world_popup');
-        const selected = selectedWorldBook();
-        const matches = config.schemes.some(scheme => scheme.worldBook === selected);
-        const book = editor?.getClientRects().length && matches ? selected : '';
-        try { await request(`${API}/curiosity/editor`, { stUser: config.stUser, client: clientId, book }); }
-        catch (error) { console.warn('[carrotsearch] 无法同步世界书编辑状态', error); }
-    }
-    function scheduleEditorPresence() {
-        clearTimeout(heartbeatTimer);
-        heartbeatTimer = setTimeout(updateEditorPresence, 200);
     }
 
     function updateStatus(value) {
@@ -87,8 +71,8 @@ export function initCuriosity() {
         if (failed) updateStatus(`读取设置失败：${failed.reason.message}`);
     }
     async function syncWorldCaches() {
-        if (cacheSyncRunning || !config.stUser) return;
-        const books = [...new Set(config.schemes.map(item => item.worldBook).filter(Boolean))];
+        if (cacheSyncRunning || !config.enabled || !config.stUser) return;
+        const books = [...new Set(config.schemes.filter(item => item.enabled && item.worldBook).map(item => item.worldBook))];
         if (!books.length) return;
         cacheSyncRunning = true;
         try {
@@ -217,18 +201,10 @@ export function initCuriosity() {
             const context = globalThis.SillyTavern?.getContext?.();
             const generationEvent = context?.eventTypes?.GENERATION_STARTED;
             if (generationEvent) context.eventSource.on(generationEvent, syncWorldCaches);
-            setInterval(syncWorldCaches, 15000);
-            setInterval(() => history.refresh(), 15000);
-            setInterval(updateEditorPresence, 5000);
-            document.addEventListener('click', scheduleEditorPresence);
-            document.addEventListener('change', scheduleEditorPresence);
-            document.addEventListener('visibilitychange', scheduleEditorPresence);
             for (const id of ['websearch_source', 'websearch_searxng_url', 'websearch_searxng_preferences']) {
                 document.getElementById(id)?.addEventListener('input', () => { if (config.enabled) persist(); });
                 document.getElementById(id)?.addEventListener('change', () => { if (config.enabled) persist(); });
             }
-            updateEditorPresence();
-            syncWorldCaches();
         } catch (error) { updateStatus(`无法加载自主搜索：${error.message}；请先安装或更新 CarrotSearch 后端并重启酒馆`); render(); }
     })();
 }
